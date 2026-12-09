@@ -11,6 +11,7 @@ import { VideoCreationDto } from './dto/video-creation.dto.js'
 
 import { FilesService } from '../files/files.service.js'
 import { User } from '../users/users.model.js'
+import { Op } from 'sequelize'
 
 @Injectable()
 export class VideosService {
@@ -106,5 +107,36 @@ export class VideosService {
     }
 
     return video.preview
+  }
+
+  async searchVideos(query: string, page: number, limit: number) {
+    const safeLimit = Math.min(limit, 50)
+    const safePage = Math.max(page, 1)
+
+    const offset = (safePage - 1) * safeLimit
+
+    const search = query.trim().replace(/[\\%_]/g, '\\$&')
+
+    const where = search ? {
+      [Op.or]: [
+        { name: { [Op.iLike]: `%${search}%` } },
+        { description: { [Op.iLike]: `%${search}%` } }
+      ]
+    } : {}
+
+    const { rows, count } = await this.videoRepository.findAndCountAll({
+      where, 
+      limit: safeLimit,
+      offset,
+      order: [['createdAt', 'DESC']]
+    })
+
+    return {
+      items: rows,
+      total: count,
+      page: safePage,
+      limit: safeLimit,
+      totalPages: Math.ceil(count / safeLimit)
+    }
   }
 }

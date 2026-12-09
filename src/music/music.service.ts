@@ -4,6 +4,7 @@ import { FilesService } from '../files/files.service.js'
 import { MusicCreationDto } from './dto/creation-music.dto.js'
 import { Music } from './music.model.js'
 import { User } from '../users/users.model.js'
+import { Op } from 'sequelize'
 
 @Injectable()
 export class MusicService {
@@ -91,5 +92,36 @@ export class MusicService {
     }
 
     return audio.albumImage
+  }
+
+  async searchMusic(query: string, page: number, limit: number) {
+    const safeLimit = Math.min(limit, 50)
+    const safePage = Math.max(page, 1)
+
+    const offset = (safePage - 1) * safeLimit
+
+    const search = query.trim().replace(/[\\%_]/g, '\\$&')
+
+    const where = search ? {
+      [Op.or]: [
+        { name: { [Op.iLike]: `%${search}%` } },
+        { description: { [Op.iLike]: `%${search}%` } }
+      ]
+    } : {}
+
+    const { rows, count } = await this.musicRepository.findAndCountAll({
+      where, 
+      limit: safeLimit,
+      offset,
+      order: [['createdAt', 'DESC']]
+    })
+
+    return {
+      items: rows,
+      total: count,
+      page: safePage,
+      limit: safeLimit,
+      totalPages: Math.ceil(count / safeLimit)
+    }
   }
 }

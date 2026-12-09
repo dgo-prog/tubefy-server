@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post, Res, UploadedFiles, UseGuards, UseInterceptors } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Query, Res, UploadedFiles, UseGuards, UseInterceptors } from '@nestjs/common';
 import { MusicService } from './music.service.js'
 import { MusicCreationDto } from './dto/creation-music.dto.js'
 import { FileFieldsInterceptor } from '@nestjs/platform-express'
@@ -42,6 +42,15 @@ export class MusicController {
   @Get()
   getAllMusic() {
     return this.musicService.getAllMusic()
+  }
+
+  @Get('search')
+  search(
+    @Query('q') query: string,
+    @Query('page') page: number = 1,
+    @Query('limit') limit: number = 10
+  ) {
+    return this.musicService.searchMusic(query, page, limit)
   }
 
   @Get('/:id/stream')
