@@ -23,6 +23,7 @@ interface MusicCreationAttrs {
   audio: string
   albumImage?: string | null
   album: string
+  userId: string
 }
 
 @Table({

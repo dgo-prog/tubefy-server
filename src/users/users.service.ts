@@ -11,7 +11,13 @@ export class UsersService {
   ) {}
 
   async getAllUsers() {
-    const users = await this.userRepository.findAll()
+    const users = await this.userRepository.findAll({
+      include: [
+        {
+          all: true
+        }
+      ]
+    })
     return users
   }
 
@@ -21,10 +27,16 @@ export class UsersService {
   }
 
   async getUserById(id: string): Promise<User> {
-    const user = await this.userRepository.findByPk(id)
+    const user = await this.userRepository.findByPk(id, {
+      include: [
+        {
+          all: true
+        }
+      ]
+    })
 
     if (!user) {
-      throw new HttpException(`User with id ${id} not found`, HttpStatus.NOT_FOUND)
+      throw new HttpException(`Нет пользователя с id ${id}`, HttpStatus.NOT_FOUND)
     }
     
     return user

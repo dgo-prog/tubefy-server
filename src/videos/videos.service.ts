@@ -12,8 +12,6 @@ import { VideoCreationDto } from './dto/video-creation.dto.js'
 import { FilesService } from '../files/files.service.js'
 import { User } from '../users/users.model.js'
 
-import type { Express } from 'express'
-
 @Injectable()
 export class VideosService {
   constructor(
@@ -77,7 +75,13 @@ export class VideosService {
   }
 
   async getAllVideos() {
-    return this.videoRepository.findAll()
+    return this.videoRepository.findAll({
+      include: [
+        {
+          all: true
+        }
+      ]
+    })
   }
 
   async getVideoPath(id: string): Promise<string> {
@@ -90,5 +94,17 @@ export class VideosService {
     }
 
     return video.video
+  }
+
+  async getPreviewPath(id: string): Promise<string | null> {
+    const video = await this.videoRepository.findByPk(id)
+
+    if (!video) {
+      throw new NotFoundException(
+        'Такого видео не существует или оно было удалено!',
+      )
+    }
+
+    return video.preview
   }
 }

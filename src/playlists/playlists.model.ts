@@ -22,6 +22,7 @@ import type { Video as VideoType } from '../videos/videos.model.js'
 interface PlaylistCreationAttrs {
   id?: string
   name: string
+  userId: string
 }
 
 @Table({

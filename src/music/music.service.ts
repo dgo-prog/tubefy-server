@@ -3,11 +3,13 @@ import { InjectModel } from '@nestjs/sequelize'
 import { FilesService } from '../files/files.service.js'
 import { MusicCreationDto } from './dto/creation-music.dto.js'
 import { Music } from './music.model.js'
+import { User } from '../users/users.model.js'
 
 @Injectable()
 export class MusicService {
 	constructor(
 		@InjectModel(Music) private readonly musicRepository: typeof Music,
+    @InjectModel(User) private readonly userRepository: typeof User,
 		private readonly filesService: FilesService
 	) {}
 
@@ -16,15 +18,27 @@ export class MusicService {
 		files: {
 			audio?: Express.Multer.File[]
 			image?: Express.Multer.File[]
-		}
+		},
+    userId: string
 	) {
 		const audioFile = files.audio?.[0]
 		const imageFile = files.image?.[0]
 
+    const user = await this.userRepository.findByPk(userId)
+
+    if (!user) {
+      await Promise.all([
+        this.filesService.removeFile(audioFile?.path),
+        this.filesService.removeFile(imageFile?.path)
+      ])
+      
+      throw new HttpException('Пользователя с таким id не существует.', HttpStatus.NOT_FOUND)
+    }
+
 		if (!audioFile) {
 			await this.filesService.removeFile(imageFile?.path)
 
-			throw new HttpException('Audio file is required', HttpStatus.BAD_REQUEST)
+			throw new HttpException('Нужен аудио файл.', HttpStatus.BAD_REQUEST)
 		}
 
 		try {
@@ -33,7 +47,8 @@ export class MusicService {
 				description: dto.description,
 				audio: audioFile.path,
 				albumImage: imageFile?.path ?? null,
-				album: dto.album
+				album: dto.album,
+        userId: user.id
 			})
 
 			return audio
@@ -48,7 +63,13 @@ export class MusicService {
 	}
 
 	async getAllMusic() {
-		const audio = await this.musicRepository.findAll()
+		const audio = await this.musicRepository.findAll({
+      include: [
+        {
+          all: true
+        }
+      ]
+    })
 		return audio
 	}
 
@@ -56,13 +77,19 @@ export class MusicService {
 		const audio = await this.musicRepository.findByPk(id)
 
 		if (!audio) {
-			throw new HttpException('Audio not found', HttpStatus.NOT_FOUND)
+			throw new HttpException('Аудио не найдено', HttpStatus.NOT_FOUND)
 		}
 
 		return audio.audio
 	}
+
+  async getAlbumImageById(id: string): Promise<string | null> {
+    const audio = await this.musicRepository.findByPk(id)
+
+    if (!audio) {
+      throw new HttpException('Альбомное изображение не найдено', HttpStatus.NOT_FOUND)
+    }
+
+    return audio.albumImage
+  }
 }
-/* 
-  просто какой то текст, якобы я что то печатаю
-  первый раз кстати оставляю такой вид коммнетариев. 
-*/

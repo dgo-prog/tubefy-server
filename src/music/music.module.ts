@@ -4,10 +4,11 @@ import { MusicService } from './music.service.js';
 import { SequelizeModule } from '@nestjs/sequelize'
 import { Music } from './music.model.js'
 import { FilesModule } from '../files/files.module.js'
+import { User } from '../users/users.model.js'
 
 @Module({
   imports: [
-    SequelizeModule.forFeature([Music]),
+    SequelizeModule.forFeature([Music, User]),
     FilesModule
   ],
   controllers: [MusicController],
